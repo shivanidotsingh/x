@@ -60,19 +60,19 @@ body.holding{cursor:none}
 /* ── interface: one arrow ───────────────────────────── */
 
 .again{
-  position:fixed;top:26px;right:28px;z-index:1200;
-  width:34px;height:34px;display:grid;place-items:center;
-  background:none;border:0;cursor:pointer;color:rgba(34,34,40,.8);
-  filter:drop-shadow(0 1px 5px rgba(255,255,255,.85));
-  opacity:0;pointer-events:none;transition:opacity .45s ease,color .2s ease,transform .3s ease;
+  position:fixed;top:24px;right:28px;z-index:1200;
+  background:none;border:0;padding:0;cursor:pointer;
+  font:inherit;font-size:16px;color:var(--ink);
+  text-decoration:underline;text-underline-offset:3px;
+  opacity:0;pointer-events:none;transition:opacity .45s ease;
 }
 .again.on{opacity:1;pointer-events:auto}
-.again:hover{color:var(--ink);transform:rotate(-40deg)}
-.again:focus-visible{outline:2px solid rgba(34,34,40,.85);outline-offset:3px;border-radius:3px}
-.again svg{width:24px;height:24px;display:block}
+.again:hover{text-decoration-thickness:2px}
+.again:focus-visible{outline:2px solid rgba(34,34,40,.85);outline-offset:4px;border-radius:2px}
 
 @media (max-width:760px){
-  .again{top:16px;right:16px}
+  .again{top:18px;right:18px}
+  .note .txt{inset:6% 5%}
 }
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms !important}}
 </style>
@@ -83,13 +83,7 @@ body.holding{cursor:none}
 
 <div class="glass" id="glass"></div>
 
-<button class="again" id="again" aria-label="Start again" title="Start again">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/>
-    <path d="M20.6 4.2v4.6H16"/>
-  </svg>
-</button>
+<button class="again" id="again">clear</button>
 
 <script>
 const LINES = [
@@ -133,7 +127,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let idx = 0, held = null, placed = [], running = false;
 
 function size(){
-  return Math.round(Math.min(176, innerWidth * 0.36, innerHeight * 0.26));
+  return Math.round(Math.min(176, innerWidth * 0.43, innerHeight * 0.26));
 }
 function applySize(){
   document.documentElement.style.setProperty('--note-size', size() + 'px');
