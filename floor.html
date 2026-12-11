@@ -119,6 +119,13 @@
       width: auto;
     }
     .ctl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    /* phone: a compact 2 x 2 grid, dry beside size and drying time beside rings */
+    .ctl .wide { grid-column: auto; }
+    .ctl > :nth-child(1) { order: 1; }
+    .ctl > :nth-child(3) { order: 2; }
+    .ctl > :nth-child(2) { order: 3; }
+    .ctl > :nth-child(4) { order: 4; }
+    .tilebtn { padding: 10px 12px 11px; }
     #panel.folded { align-self: flex-start; }
   }
 </style>
