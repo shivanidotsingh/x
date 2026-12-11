@@ -154,8 +154,8 @@
 
 <script>
 (function () {
-  var U = 100, G1 = 7, GH = 13, BLOCK = 4;
-  var PAL = { dryA: '#d9a794', dryB: '#e8c3b2', pale: '#f1dfd4', wet: '#b9693f', deep: '#8c4829', gDry: '#f0dccb', gWet: '#7d553f' };
+  var U = 100, G1 = 3, GH = 6, BLOCK = 4;
+  var PAL = { dryA: '#d9a794', dryB: '#e8c3b2', pale: '#f1dfd4', wet: '#b9693f', deep: '#8c4829', gDry: '#f0dccb', gWet: '#6e4631' };
   var S = { cols: 7, rows: 12, seed: 1 + Math.floor(Math.random() * 99999), T: 0.42, secs: 45, size: 1.0, rag: 0.5, rings: 2, square: 3.0 };
   var B = null;
 
@@ -243,11 +243,11 @@
         ph: [rng() * 6.28, rng() * 6.28, rng() * 6.28], off: [(rng() - 0.5) * 16, (rng() - 0.5) * 16],
         mot: [[rng(), rng(), rng(), rng()], [rng(), rng(), rng(), rng()]] };
 
-      var N = 6, pts = [], wpts = [], sd;
+      var N = 12, pts = [], wpts = [], sd;
       var insets = {};
       [['top', i, j - 1], ['right', i + 1, j], ['bottom', i, j + 1], ['left', i - 1, j]].forEach(function (s) {
         var r1 = rng(), r2 = rng();
-        insets[s[0]] = W(s[1], s[2]) ? 0 : S.rag * (0.04 + 0.30 * r1) * U * (r2 < 0.3 ? 1.5 : 1);
+        insets[s[0]] = 0;
       });
       var phs = { top: rng() * 6.28, right: rng() * 6.28, bottom: rng() * 6.28, left: rng() * 6.28 };
       for (sd = 0; sd < 4; sd++) {
@@ -257,25 +257,36 @@
           else if (sd === 1) { px = x1; py = lerp(y0, y1, f); sides = k === 0 ? ['right', 'top'] : ['right']; }
           else if (sd === 2) { px = lerp(x1, x0, f); py = y1; sides = k === 0 ? ['bottom', 'right'] : ['bottom']; }
           else { px = x0; py = lerp(y1, y0, f); sides = k === 0 ? ['left', 'bottom'] : ['left']; }
-          var wob = (rng() - 0.5) * 2.8;
-          if (k === 0) { px += (px < t.cx ? 1 : -1) * 3.4; py += (py < t.cy ? 1 : -1) * 3.4; }
+          var wob = (rng() - 0.5) * 1.6;
+          if (k === 0) { px += (px < t.cx ? 1 : -1) * 2; py += (py < t.cy ? 1 : -1) * 2; }
           else if (sd % 2 === 0) py += wob; else px += wob;
           pts.push([px, py]);
           var wx = px, wy = py;
           sides.forEach(function (s) {
-            var amt = insets[s] * (0.5 + 0.5 * Math.sin(phs[s] + f * 4.4));
+            var amt = insets[s] * (0.65 + 0.35 * Math.sin(phs[s] + f * 3.2));
             if (s === 'top') wy += amt; else if (s === 'bottom') wy -= amt;
             else if (s === 'left') wx += amt; else wx -= amt;
           });
           wpts.push([wx, wy]);
         }
       }
+      /* no sharp corners anywhere: round every tile outline, wet or dry */
+      wpts = chaikin(chaikin(wpts)); pts = chaikin(chaikin(pts));
       t.poly = pts; t.wpoly = wpts;
       t.start = (t.depth - 1) * 0.85 + t.jit * 0.9;
       if (t.wet && t.start > maxStart) maxStart = t.start;
       tiles.push(t);
     }
-    B = { tiles: tiles, cols: cols, rows: rows, W: cols * U, H: rows * U, tauMax: maxStart + 4.2 };
+    B = { gv: gv, gh: gh, tiles: tiles, cols: cols, rows: rows, W: cols * U, H: rows * U, tauMax: maxStart + 4.2 };
+  }
+
+  function chaikin(p) {
+    var out = [], n = p.length;
+    for (var k = 0; k < n; k++) {
+      var a = p[k], b = p[(k + 1) % n];
+      out.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]);
+    }
+    return out;
   }
 
   /* round at n=2, tile-like as n grows, with a hand-made wobble */
@@ -298,17 +309,23 @@
     B.tiles.forEach(function (t) { info.push(t.wet ? clamp((tau - t.start) / 4.2, 0, 1) : 0); });
 
     function rect(x0, y0, x1, y1) { return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; }
-    function at(i, j) { return (i < B.cols && j < B.rows) ? B.tiles[j * B.cols + i] : null; }
-    function ga(q) { return 0.7 * (1 - smooth(0.1, 0.7, q)); }
+    function at(i, j) { return (i >= 0 && j >= 0 && i < B.cols && j < B.rows) ? B.tiles[j * B.cols + i] : null; }
+    function wetAt(i, j) { var q = at(i, j); return !!(q && q.wet); }
+    function ga(q) { return 0.85 * (1 - smooth(0.1, 0.65, q)); }
     B.tiles.forEach(function (t, idx) {
-      if (!t.wet) return;
-      var r = at(t.i + 1, t.j), d = at(t.i, t.j + 1), rd = at(t.i + 1, t.j + 1), pi = info[idx], q;
-      if (r && r.wet) { q = ga(Math.min(pi, info[idx + 1])); if (q > 0.01) base.push({ p: rect(t.x1 - 2, t.y0, r.x0 + 2, t.y1), f: mix(PAL.gDry, PAL.gWet, q) }); }
-      if (d && d.wet) { q = ga(Math.min(pi, info[idx + B.cols])); if (q > 0.01) base.push({ p: rect(t.x0, t.y1 - 2, t.x1, d.y0 + 2), f: mix(PAL.gDry, PAL.gWet, q) }); }
-      if (r && d && rd && r.wet && d.wet && rd.wet) {
-        q = ga(Math.min(pi, info[idx + 1], info[idx + B.cols], info[idx + B.cols + 1]));
-        if (q > 0.01) base.push({ p: rect(t.x1 - 2, t.y1 - 2, rd.x0 + 2, rd.y0 + 2), f: mix(PAL.gDry, PAL.gWet, q) });
-      }
+      if (!t.wet || info[idx] >= 1) return;
+      var c = ga(info[idx]);
+      if (c < 0.01) return;
+      var col = mix(PAL.gDry, PAL.gWet, c);
+      var wl = wetAt(t.i - 1, t.j), wr = wetAt(t.i + 1, t.j), wt = wetAt(t.i, t.j - 1), wb = wetAt(t.i, t.j + 1);
+      var L = wl ? t.i * U - 1 : t.x0, R = wr ? (t.i + 1) * U + 1 : t.x1;
+      var Tp = wt ? t.j * U - 1 : t.y0, Bt = wb ? (t.j + 1) * U + 1 : t.y1;
+      base.push({ p: rect(L, t.y0, R, t.y1), f: col });
+      base.push({ p: rect(t.x0, Tp, t.x1, Bt), f: col });
+      if (wl && wt && wetAt(t.i - 1, t.j - 1)) base.push({ p: rect(t.i * U - 1, t.j * U - 1, t.x0 + 2, t.y0 + 2), f: col });
+      if (wr && wt && wetAt(t.i + 1, t.j - 1)) base.push({ p: rect(t.x1 - 2, t.j * U - 1, (t.i + 1) * U + 1, t.y0 + 2), f: col });
+      if (wl && wb && wetAt(t.i - 1, t.j + 1)) base.push({ p: rect(t.i * U - 1, t.y1 - 2, t.x0 + 2, (t.j + 1) * U + 1), f: col });
+      if (wr && wb && wetAt(t.i + 1, t.j + 1)) base.push({ p: rect(t.x1 - 2, t.y1 - 2, (t.i + 1) * U + 1, (t.j + 1) * U + 1), f: col });
     });
 
     B.tiles.forEach(function (t, idx) {
@@ -326,7 +343,9 @@
       var p = info[idx];
       if (!t.wet || p >= 1) return;
       var dpt = clamp((t.depth - 1) / 3, 0, 1);
-      var items = [{ p: t.wpoly, f: mix(PAL.wet, PAL.deep, dpt * 0.55 + t.tint * 0.18) }];
+      var wetC = mix(PAL.wet, PAL.deep, dpt * 0.55 + t.tint * 0.18);
+      groups.push({ clip: null, items: [{ p: t.wpoly, f: wetC, s: p < 0.5 ? wetC : null, w: 1.4 }] });
+      var items = [];
       if (p > 0.015) {
         var R = 92 * Math.pow(p, 1.35);
         var bx = t.cx + t.off[0] * (1 - p), by = t.cy + t.off[1] * (1 - p);
@@ -341,7 +360,7 @@
         }
         items.push({ p: shape, s: PAL.pale, w: 3.2, a: 0.7 });
       }
-      groups.push({ clip: t.wpoly, items: items });
+      if (items.length) groups.push({ clip: t.wpoly, items: items });
     });
     return groups;
   }
